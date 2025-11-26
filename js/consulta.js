@@ -2,7 +2,7 @@
 /** Modernizado para UX de rastreo con UI nueva y compatibilidad con UI original **/
 
 // =================== CONFIG ===================
-const API_URL = "https://pexpress.obsidian-sec.com/v1/paquete/rastreo"; // tu endpoint
+const API_URL = "https://pexpress.obsidian-sec.com/v1/paquete/rastreo";
 const STORAGE_KEY = "px_last_folio";
 
 const STATUS_META = {
@@ -118,6 +118,7 @@ function clearAll() {
   $("#folioInput, #myInput").val("").focus();
 }
 
+//  Normaliza desde XML
 function normalizeFromXML(xmlDoc) {
   const $xml = $(xmlDoc);
   const groups = {};
@@ -176,6 +177,7 @@ function normalizeFromXML(xmlDoc) {
     );
 }
 
+//  Normaliza desde JSON
 function normalizeFromJSON(envio) {
   const groups = {};
 
@@ -246,7 +248,6 @@ function getQueryParam(name) {
 
 // =================== RENDER ===================
 function renderItemsFromNested(packages, folio) {
-  // Encabezados
   if ($("#trackId").length) {
     $("#trackId").html(
       `Folio: <span class="text-monospace">${folio}</span>
@@ -269,7 +270,6 @@ function renderItemsFromNested(packages, folio) {
       <h4 class="text-center font-weight-bold py-3">Resultados para el número de guía ${folio}</h4>`;
   }
 
-  // Limpieza
   $("#resultsWrapper").addClass("d-none");
   $("#resultsBody").empty();
   $("#cardsList,#packagesArea").remove();
@@ -285,7 +285,7 @@ function renderItemsFromNested(packages, folio) {
         <div class="small text-muted">Paquetes: <b>${packages.length}</b></div>
       </div>
       <div id="packagesStrip" 
-           style="display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 16px;">
+           style="display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 24px;">
       </div>
     </div>
   `);
@@ -335,7 +335,7 @@ function renderItemsFromNested(packages, folio) {
     if ([2].includes(validStatus)) {
       currentStage = 1; // Documentado
     } else if ([10, 20].includes(validStatus)) {
-      currentStage = 2; // Transcurso MX
+      currentStage = 2; // Transcurso MX / Sucursal USA
     } else if ([30].includes(validStatus)) {
       currentStage = 3; // En bodega Puebla
     } else if ([40, 45, 55, 50].includes(validStatus)) {
@@ -354,6 +354,7 @@ function renderItemsFromNested(packages, folio) {
     const active4 = currentStage >= 4 ? "active" : "";
     const active5 = currentStage >= 5 ? "active" : "";
 
+    // --- ÍCONOS DINÁMICOS ---
     const base_svg_class = 'class="stepped-progress-icon"';
     const svg_cancelled = svg("x").replace("<svg", `<svg ${base_svg_class}`);
 
@@ -373,7 +374,12 @@ function renderItemsFromNested(packages, folio) {
 
     const final_active_class = isCancelled ? "" : active5;
 
-    // --- TEXTOS ACTUALIZADOS SEGÚN INSTRUCCIÓN DE GUTI ---
+    // --- Etiqueta dinámica para Paso 2 ---
+    let step2Label = "Transcurso MX";
+    if (validStatus === 10) {
+      step2Label = "Sucursal USA";
+    }
+
     const progressBarHtml = `
       <div class="stepped-progress ${statusClass}" style="margin-top: 20px;">
         <div class="stepped-progress-item ${active1}">
@@ -388,7 +394,7 @@ function renderItemsFromNested(packages, folio) {
             <div class="stepped-progress-line"></div> ${icon2}
           </div>
           <div class="stepped-progress-dot"></div>
-          <small>Transcurso MX</small>
+          <small>${step2Label}</small>
         </div>
         <div class="stepped-progress-item ${active3}">
           <div class="stepped-progress-icon-container">
@@ -404,7 +410,8 @@ function renderItemsFromNested(packages, folio) {
           <div class="stepped-progress-dot"></div>
           <small>Reparto/Disponible en sucursal</small>
         </div>
-        <div class="stepped-progress-item ${final_active_class}"> <div class="stepped-progress-icon-container">
+        <div class="stepped-progress-item ${final_active_class}"> 
+          <div class="stepped-progress-icon-container">
             <div class="stepped-progress-line"></div> ${icon5}
           </div>
           <div class="stepped-progress-dot"></div>
@@ -412,7 +419,6 @@ function renderItemsFromNested(packages, folio) {
         </div>
       </div>
     `;
-    // --- FIN DE CAMBIOS EN BARRA ---
 
     const maxShow = 2;
     const buildLi = (ev) => {
@@ -556,17 +562,6 @@ function renderItemsFromNested(packages, folio) {
       }
 
       const detailsHtml = `
-        <div style="background-color: #fff; border-left: 4px solid var(--brand); padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 1.5rem;">
-          <div class="modal-detail-group">
-            <strong>Remitente:</strong>
-            <span>${pkg.remitente}</span>
-          </div>
-          <div class="modal-detail-group mb-0">
-            <strong>Destinatario:</strong>
-            <span>${pkg.destinatario}</span>
-          </div>
-        </div>
-
         <div style="background-color: #fff; border-left: 4px solid var(--brand); padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
           <div class="modal-detail-group">
             <strong>Sucursal Emisor:</strong>
@@ -584,6 +579,7 @@ function renderItemsFromNested(packages, folio) {
           ${signatureButtonHtml} 
         </div>
       `;
+      // --------------------------------------------------------------------------------
 
       $("#detailsModal .modal-title").text(
         "Detalles del Paquete: " + pkg.tracked
